@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Global Connect Pro</title>
+    <style>
+        :root { --bg: #FDFBF7; --navy: #1A2A6C; --gold: #C5A059; --accent: #B21F1F; }
+        body { font-family: serif; background: var(--bg); margin: 0; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+        .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; padding: 15px; box-sizing: border-box; }
+        .header { background: var(--navy); color: var(--gold); padding: 20px; text-align: center; border-radius: 12px; margin-bottom: 15px; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .controls { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .btn { padding: 18px; border-radius: 40px; border: none; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .mic-btn { background: var(--navy); color: var(--gold); font-size: 16px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .mic-btn.active { background: #333; color: #fff; }
+        .stop-btn { background: var(--accent); color: white; display: none; }
+        .card { background: #fff; border-radius: 15px; padding: 15px; border: 1px solid #E8E2D6; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        #capturedText { font-size: 18px; line-height: 1.6; min-height: 60px; color: #333; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .lang-btn { background: #F9F7F2; border: 1px solid #D1C7B7; color: var(--navy); padding: 15px 5px; border-radius: 12px; font-weight: bold; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+        .lang-btn span { font-size: 28px; }
+        .result-card { border-top: 4px solid var(--gold); flex-grow: 1; display: flex; flex-direction: column; min-height: 120px; }
+        #translatedDisplay { font-size: 24px; font-weight: bold; color: var(--navy); line-height: 1.4; flex-grow: 1; overflow-y: auto; }
+        .footer { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; }
+        .audio-btn { background: var(--gold); color: white; border: none; padding: 12px 35px; border-radius: 40px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">GLOBAL CONNECT</div>
+    <div class="controls">
+        <button id="micBtn" class="btn mic-btn">🎙️ SPEAK</button>
+        <button id="stopBtn" class="btn stop-btn">🛑 STOP</button>
+    </div>
+    <div class="card"><div id="capturedText">....</div><button onclick="clearT()" style="font-size:10px; margin-top:10px; border:1px solid #ccc; background:none; color:#999; cursor:pointer; padding:2px 8px; border-radius:4px;">クリア</button></div>
+    <div class="card"><div class="grid">
+        <button class="lang-btn" onclick="go('ja')"><span>🇯🇵</span> JAPAN</button>
+        <button class="lang-btn" onclick="go('vi')"><span>🇻🇳</span> VIETNAM</button>
+        <button class="lang-btn" onclick="requestEnglish()"><span>🇺🇸</span> ENGLISH</button>
+    </div></div>
+    <div class="card result-card"><div id="translatedDisplay">....</div><div class="footer"><span id="st" style="font-size:10px; color:#999;">READY</span><button class="audio-btn" onclick="speak()">🔊 REPLAY</button></div></div>
+</div>
+<script>
+    // 【重要】新しいGoogleスクリプトのURLをここに貼ってください
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzbzNt35IJt5YogzHvjTwnIl8p8lAlCTBczzkf9tiFYLGvF7-gGb6GciLX87r-90dtS/exec";
+    
+    const micBtn = document.getElementById('micBtn'), stopBtn = document.getElementById('stopBtn'), capturedText = document.getElementById('capturedText'), translatedDisplay = document.getElementById('translatedDisplay'), st = document.getElementById('st');
+    let lastT = "", lastL = "", recognition, finalT = '';
+
+    function clearT() { finalT = ''; capturedText.innerText = '....'; }
+
+    const SR = window.webkitSpeechRecognition || window.SpeechRecognition;
+    recognition = new SR(); recognition.interimResults = true; recognition.continuous = true;
+    recognition.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; ++i) {
+            if (e.results[i].isFinal) finalT += e.results[i][0].transcript;
+            else interim += e.results[i][0].transcript;
+        }
+        capturedText.innerText = finalT + interim;
+    };
+    recognition.onend = () => { if (micBtn.classList.contains('active')) recognition.start(); };
+
+    micBtn.onclick = () => {
+        clearT(); recognition.lang = (lastL === 'vi') ? 'vi-VN' : (lastL === 'en') ? 'en-US' : 'ja-JP';
+        try {
+            recognition.start(); micBtn.classList.add('active'); stopBtn.style.display = "flex";
+        } catch (e) {}
+    };
+
+    stopBtn.onclick = () => { micBtn.classList.remove('active'); recognition.stop(); stopBtn.style.display = "none"; };
+
+    function go(L) {
+        const text = capturedText.innerText;
+        if (!text || text === "....") return;
+        st.innerText = "CONNECTING...";
+        window.cb = (data) => {
+            lastT = data.result; lastL = L;
+            translatedDisplay.innerText = lastT; st.innerText = "DONE";
+            speak(); delete window.cb;
+            const s = document.getElementById('api'); if (s) s.remove();
+        };
+        const s = document.createElement('script'); s.id = 'api';
+        s.src = `${GAS_URL}?text=${encodeURIComponent(text)}&target=${L}&callback=cb`;
+        document.body.appendChild(s);
+    }
+
+    function requestEnglish() { go('en'); }
+
+    function speak() {
+        if (!lastT) return;
+        window.speechSynthesis.cancel();
+        setTimeout(() => {
+            const u = new SpeechSynthesisUtterance(lastT);
+            u.lang = (lastL === 'vi') ? 'vi-VN' : (lastL === 'ja') ? 'ja-JP' : 'en-US';
+            const voices = window.speechSynthesis.getVoices();
+            const v = voices.find(v => v.lang.startsWith(u.lang.split('-')[0]));
+            if (v) u.voice = v;
+            u.rate = 0.9; window.speechSynthesis.speak(u);
+        }, 200);
+    }
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+</script>
+</body>
+</html>
