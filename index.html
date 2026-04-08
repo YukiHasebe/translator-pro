@@ -3,194 +3,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Global Connect Pro</title>
+    <title>Global Connect Pro - Universal</title>
     <style>
         :root { --bg: #FDFBF7; --navy: #1A2A6C; --gold: #C5A059; --accent: #B21F1F; }
         * { box-sizing: border-box; }
+        body { font-family: serif; background: var(--bg); margin: 0; display: flex; justify-content: center; height: 100dvh; color: #2C3E50; overflow: hidden; }
+        .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; height: 100%; }
+        .header { background: var(--navy); color: var(--gold); padding: 15px; text-align: center; font-weight: bold; font-size: 18px; border-bottom: 2px solid var(--gold); flex-shrink: 0; }
+        .main-content { padding: 12px; flex-grow: 1; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
         
-        body { 
-            font-family: serif; 
-            background: var(--bg); 
-            margin: 0; 
-            display: flex; 
-            justify-content: center; 
-            height: 100vh;
-            height: 100dvh; /* 最新スマホの画面高さに合わせる */
-            color: #2C3E50; 
-            overflow: hidden; 
-        }
+        /* 「耳（マイク）」の言語選択。自動・手動どちらも可能 */
+        .speaker-selector { display: flex; justify-content: center; gap: 8px; margin-bottom: 5px; }
+        .speaker-opt { padding: 8px 12px; border-radius: 20px; border: 1px solid #ddd; background: #fff; font-size: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .speaker-opt.active { background: var(--gold); color: #fff; border-color: var(--gold); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
 
-        .app { 
-            width: 100%; 
-            max-width: 480px; 
-            display: flex; 
-            flex-direction: column; 
-            height: 100%; 
-        }
-
-        .header { 
-            background: var(--navy); 
-            color: var(--gold); 
-            padding: 15px; 
-            text-align: center; 
-            font-weight: bold; 
-            font-size: 18px;
-            letter-spacing: 2px;
-            flex-shrink: 0;
-        }
-
-        .main-content { 
-            padding: 12px; 
-            flex-grow: 1; 
-            display: flex; 
-            flex-direction: column; 
-            gap: 8px; 
-            overflow-y: auto; 
-            padding-bottom: 80px; /* 下部ボタンが指やバーに被らないための余白 */
-            -webkit-overflow-scrolling: touch;
-        }
-        
-        .controls { 
-            display: grid; 
-            grid-template-columns: 2fr 1fr; 
-            gap: 8px; 
-            flex-shrink: 0;
-        }
-
-        .btn { 
-            padding: 15px; 
-            border-radius: 30px; 
-            border: none; 
-            font-weight: bold; 
-            cursor: pointer; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            font-size: 16px;
-        }
-
+        .controls { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; flex-shrink: 0; }
+        .btn { padding: 16px; border-radius: 30px; border: none; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; }
         .mic-btn { background: var(--navy); color: var(--gold); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
         .mic-btn.active { background: #333; color: #fff; animation: pulse 1.5s infinite; }
         .stop-btn { background: var(--accent); color: white; display: none; }
-        
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
 
-        .card { 
-            background: #fff; 
-            border-radius: 12px; 
-            padding: 12px; 
-            border: 1px solid #E8E2D6; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
-            flex-shrink: 0;
-        }
-
-        .label { font-size: 9px; color: var(--gold); font-weight: bold; margin-bottom: 4px; display: block; }
+        .card { background: #fff; border-radius: 12px; padding: 12px; border: 1px solid #E8E2D6; box-shadow: 0 2px 5px rgba(0,0,0,0.05); flex-shrink: 0; }
+        .label { font-size: 9px; color: var(--gold); font-weight: bold; margin-bottom: 4px; display: block; text-transform: uppercase; }
         #capturedText { font-size: 16px; line-height: 1.4; min-height: 40px; color: #333; }
         
-        /* 旗とフルネームの言語名ボタン */
         .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-        .lang-btn { 
-            background: #F9F7F2; 
-            border: 1px solid #D1C7B7; 
-            color: var(--navy); 
-            padding: 10px 2px; 
-            border-radius: 10px; 
-            font-weight: bold; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            gap: 4px;
-            cursor: pointer;
-            font-size: 10px; /* 文字を少し小さくして収まりを良くする */
-        }
+        .lang-btn { background: #F9F7F2; border: 1px solid #D1C7B7; color: var(--navy); padding: 10px 2px; border-radius: 10px; font-weight: bold; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; cursor: pointer; }
         .lang-btn span { font-size: 24px; }
-        .lang-btn:active { background: var(--gold); color: #fff; }
 
-        .result-card { 
-            border-top: 3px solid var(--gold); 
-            flex-grow: 1; 
-            display: flex; 
-            flex-direction: column; 
-            min-height: 120px; 
-        }
-
-        #translatedDisplay { 
-            font-size: 20px; 
-            font-weight: bold; 
-            color: var(--navy); 
-            line-height: 1.4; 
-            flex-grow: 1;
-        }
-        
-        .footer { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            padding-top: 10px; 
-            border-top: 1px solid #F0EAE0;
-            margin-top: auto;
-        }
-
-        .audio-btn { 
-            background: var(--gold); 
-            color: white; 
-            border: none; 
-            padding: 10px 25px; 
-            border-radius: 30px; 
-            font-weight: bold; 
-            cursor: pointer; 
-            font-size: 14px; 
-            box-shadow: 0 4px 10px rgba(197,160,89,0.3);
-        }
+        .result-card { border-top: 3px solid var(--gold); flex-grow: 1; display: flex; flex-direction: column; min-height: 120px; }
+        #translatedDisplay { font-size: 20px; font-weight: bold; color: var(--navy); line-height: 1.4; flex-grow: 1; }
+        .footer { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid #F0EAE0; margin-top: auto; }
+        .audio-btn { background: var(--gold); color: white; border: none; padding: 10px 25px; border-radius: 30px; font-weight: bold; cursor: pointer; }
     </style>
 </head>
 <body>
 <div class="app">
     <div class="header">GLOBAL CONNECT PRO</div>
     <div class="main-content">
+        <!-- 耳の切替：手動でもタップできるし、翻訳後は自動で変わる -->
+        <div class="speaker-selector">
+            <div id="sp-ja" class="speaker-opt active" onclick="setMic('ja')">🇯🇵 JP 耳</div>
+            <div id="sp-vi" class="speaker-opt" onclick="setMic('vi')">🇻🇳 VI 耳</div>
+            <div id="sp-en" class="speaker-opt" onclick="setMic('en')">🇺🇸 EN 耳</div>
+        </div>
+
         <div class="controls">
             <button id="micBtn" class="btn mic-btn">🎙️ SPEAK</button>
             <button id="stopBtn" class="btn stop-btn">🛑 STOP</button>
         </div>
 
-        <div class="card">
-            <span class="label">INPUT</span>
-            <div id="capturedText">....</div>
-            <button onclick="clearT()" style="font-size:9px; margin-top:8px; border:1px solid #ccc; background:none; color:#999; padding:2px 6px; border-radius:4px;">クリア</button>
-        </div>
+        <div class="card"><span class="label">INPUT</span><div id="capturedText">....</div><button onclick="clearT()" style="font-size:10px; margin-top:10px; border:1px solid #ccc; background:none; color:#999; padding:2px 6px; border-radius:4px;">クリア</button></div>
 
-        <div class="card">
-            <span class="label">TRANSLATE TO</span>
-            <div class="grid">
-                <button class="lang-btn" onclick="go('ja')"><span>🇯🇵</span>JAPANESE</button>
-                <button class="lang-btn" onclick="go('vi')"><span>🇻🇳</span>VIETNAM</button>
-                <button class="lang-btn" onclick="go('en')"><span>🇺🇸</span>ENGLISH</button>
-            </div>
-        </div>
+        <div class="card"><span class="label">TRANSLATE TO</span><div class="grid">
+            <button class="lang-btn" onclick="go('ja')"><span>🇯🇵</span>JAPANESE</button>
+            <button class="lang-btn" onclick="go('vi')"><span>🇻🇳</span>VIETNAM</button>
+            <button class="lang-btn" onclick="go('en')"><span>🇺🇸</span>ENGLISH</button>
+        </div></div>
 
-        <div class="card result-card">
-            <span class="label">TRANSLATION</span>
-            <div id="translatedDisplay">....</div>
-            <div class="footer">
-                <span id="st" style="font-size:9px; color:#A09686;">READY</span>
-                <button class="audio-btn" onclick="speak()">🔊 REPLAY</button>
-            </div>
-        </div>
+        <div class="card result-card"><span class="label">TRANSLATION</span><div id="translatedDisplay">....</div><div class="footer"><span id="st" style="font-size:9px; color:#A09686;">READY</span><button class="audio-btn" onclick="speak()">🔊 REPLAY</button></div></div>
     </div>
 </div>
 <script>
+    // あなたの最新URLを設定済み
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzbzNt35IJt5YogzHvjTwnIl8p8lAlCTBczzkf9tiFYLGvF7-gGb6GciLX87r-90dtS/exec";
     
     const micBtn = document.getElementById('micBtn'), stopBtn = document.getElementById('stopBtn'), capturedText = document.getElementById('capturedText'), translatedDisplay = document.getElementById('translatedDisplay'), st = document.getElementById('st');
-    let lastT = "", lastL = "", recognition, finalT = '';
+    let lastT = "", lastL = "", recognition, finalT = '', micLang = 'ja';
+
+    function setMic(L) {
+        micLang = L;
+        document.getElementById('sp-ja').classList.toggle('active', L === 'ja');
+        document.getElementById('sp-vi').classList.toggle('active', L === 'vi');
+        document.getElementById('sp-en').classList.toggle('active', L === 'en');
+    }
 
     function clearT() { finalT = ''; capturedText.innerText = '....'; }
 
     const SR = window.webkitSpeechRecognition || window.SpeechRecognition;
     if (SR) {
-        recognition = new SR();
-        recognition.interimResults = true;
-        recognition.continuous = true;
+        recognition = new SR(); recognition.interimResults = true; recognition.continuous = true;
         recognition.onresult = (e) => {
             let interim = '';
             for (let i = e.resultIndex; i < e.results.length; ++i) {
@@ -204,26 +97,22 @@
 
     micBtn.onclick = () => {
         clearT();
-        recognition.lang = (lastL === 'vi') ? 'vi-VN' : (lastL === 'en') ? 'en-US' : 'ja-JP';
-        try {
-            recognition.start(); micBtn.classList.add('active'); stopBtn.style.display = "flex"; micBtn.innerText = "🎙️ LISTENING";
-        } catch (e) {}
+        recognition.lang = (micLang === 'vi') ? 'vi-VN' : (micLang === 'en') ? 'en-US' : 'ja-JP';
+        try { recognition.start(); micBtn.classList.add('active'); stopBtn.style.display = "flex"; micBtn.innerText = "🎙️ LISTENING"; } catch (e) {}
     };
 
-    stopBtn.onclick = () => {
-        micBtn.classList.remove('active'); recognition.stop(); stopBtn.style.display = "none"; micBtn.innerText = "🎙️ SPEAK";
-    };
+    stopBtn.onclick = () => { micBtn.classList.remove('active'); recognition.stop(); stopBtn.style.display = "none"; micBtn.innerText = "🎙️ SPEAK"; };
 
     function go(L) {
         const text = capturedText.innerText;
         if (!text || text === "....") return;
         st.innerText = "CONNECTING...";
-        
-        // 合言葉「cb」を確実にセット
         window.cb = (data) => {
             lastT = data.result; lastL = L;
             translatedDisplay.innerText = lastT; st.innerText = "DONE";
-            speak(); delete window.cb;
+            speak();
+            setMic(L); // 翻訳した言語に自動で「耳」をセット
+            delete window.cb;
             const s = document.getElementById('api'); if (s) s.remove();
         };
         const s = document.createElement('script'); s.id = 'api';
@@ -239,8 +128,7 @@
             u.lang = (lastL === 'vi') ? 'vi-VN' : (lastL === 'ja') ? 'ja-JP' : (lastL === 'en') ? 'en-US' : 'ja-JP';
             const v = window.speechSynthesis.getVoices().find(v => v.lang.startsWith(u.lang.split('-')[0]));
             if (v) u.voice = v;
-            u.rate = 0.9;
-            window.speechSynthesis.speak(u);
+            u.rate = 0.9; window.speechSynthesis.speak(u);
         }, 200);
     }
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
