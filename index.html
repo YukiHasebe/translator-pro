@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Global Connect Pro - Final</title>
+    <title>Global Connect Pro</title>
     <style>
         :root { --bg: #FDFBF7; --navy: #1A2A6C; --gold: #C5A059; --accent: #B21F1F; }
         * { box-sizing: border-box; }
@@ -14,9 +14,8 @@
             margin: 0; 
             display: flex; 
             justify-content: center; 
-            /* iPhoneのバーを考慮した高さ設定 */
             height: 100vh;
-            height: 100dvh; 
+            height: 100dvh; /* 最新スマホの画面高さに合わせる */
             color: #2C3E50; 
             overflow: hidden; 
         }
@@ -37,7 +36,7 @@
             font-weight: bold; 
             font-size: 18px;
             letter-spacing: 2px;
-            flex-shrink: 0; /* ヘッダーは縮まない */
+            flex-shrink: 0;
         }
 
         .main-content { 
@@ -45,9 +44,9 @@
             flex-grow: 1; 
             display: flex; 
             flex-direction: column; 
-            gap: 10px; 
-            overflow-y: auto; /* コンテンツが多い場合はここがスクロール */
-            padding-bottom: 80px; /* 【重要】最下部のボタンを見切れさせないための巨大な余白 */
+            gap: 8px; 
+            overflow-y: auto; 
+            padding-bottom: 80px; /* 下部ボタンが指やバーに被らないための余白 */
             -webkit-overflow-scrolling: touch;
         }
         
@@ -59,7 +58,7 @@
         }
 
         .btn { 
-            padding: 16px; 
+            padding: 15px; 
             border-radius: 30px; 
             border: none; 
             font-weight: bold; 
@@ -86,33 +85,33 @@
         }
 
         .label { font-size: 9px; color: var(--gold); font-weight: bold; margin-bottom: 4px; display: block; }
-        
         #capturedText { font-size: 16px; line-height: 1.4; min-height: 40px; color: #333; }
         
+        /* 旗とフルネームの言語名ボタン */
         .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-        
         .lang-btn { 
             background: #F9F7F2; 
             border: 1px solid #D1C7B7; 
             color: var(--navy); 
-            padding: 10px 5px; 
+            padding: 10px 2px; 
             border-radius: 10px; 
             font-weight: bold; 
             display: flex; 
             flex-direction: column; 
             align-items: center; 
-            gap: 2px;
+            gap: 4px;
             cursor: pointer;
+            font-size: 10px; /* 文字を少し小さくして収まりを良くする */
         }
-        .lang-btn span { font-size: 20px; }
+        .lang-btn span { font-size: 24px; }
+        .lang-btn:active { background: var(--gold); color: #fff; }
 
-        /* 結果カード：ここが広がる */
         .result-card { 
             border-top: 3px solid var(--gold); 
             flex-grow: 1; 
             display: flex; 
             flex-direction: column; 
-            min-height: 150px; 
+            min-height: 120px; 
         }
 
         #translatedDisplay { 
@@ -120,7 +119,7 @@
             font-weight: bold; 
             color: var(--navy); 
             line-height: 1.4; 
-            margin-bottom: 10px;
+            flex-grow: 1;
         }
         
         .footer { 
@@ -129,14 +128,14 @@
             align-items: center; 
             padding-top: 10px; 
             border-top: 1px solid #F0EAE0;
-            margin-top: auto; /* 常にカードの最下部に配置 */
+            margin-top: auto;
         }
 
         .audio-btn { 
             background: var(--gold); 
             color: white; 
             border: none; 
-            padding: 12px 30px; 
+            padding: 10px 25px; 
             border-radius: 30px; 
             font-weight: bold; 
             cursor: pointer; 
@@ -163,9 +162,9 @@
         <div class="card">
             <span class="label">TRANSLATE TO</span>
             <div class="grid">
-                <button class="lang-btn" onclick="go('ja')"><span>🇯🇵</span> JP</button>
-                <button class="lang-btn" onclick="go('vi')"><span>🇻🇳</span> VI</button>
-                <button class="lang-btn" onclick="go('en')"><span>🇺🇸</span> EN</button>
+                <button class="lang-btn" onclick="go('ja')"><span>🇯🇵</span>JAPANESE</button>
+                <button class="lang-btn" onclick="go('vi')"><span>🇻🇳</span>VIETNAM</button>
+                <button class="lang-btn" onclick="go('en')"><span>🇺🇸</span>ENGLISH</button>
             </div>
         </div>
 
@@ -181,6 +180,7 @@
 </div>
 <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycby_T8EAdI7du4c7GwRnVZcHUh2yje_j5Cp79C8XGtPqSw7GpTKTfA0oLJ6TK8TbGesiZQ/exec";
+    
     const micBtn = document.getElementById('micBtn'), stopBtn = document.getElementById('stopBtn'), capturedText = document.getElementById('capturedText'), translatedDisplay = document.getElementById('translatedDisplay'), st = document.getElementById('st');
     let lastT = "", lastL = "", recognition, finalT = '';
 
@@ -218,6 +218,8 @@
         const text = capturedText.innerText;
         if (!text || text === "....") return;
         st.innerText = "CONNECTING...";
+        
+        // 合言葉「cb」を確実にセット
         window.cb = (data) => {
             lastT = data.result; lastL = L;
             translatedDisplay.innerText = lastT; st.innerText = "DONE";
@@ -237,7 +239,8 @@
             u.lang = (lastL === 'vi') ? 'vi-VN' : (lastL === 'ja') ? 'ja-JP' : (lastL === 'en') ? 'en-US' : 'ja-JP';
             const v = window.speechSynthesis.getVoices().find(v => v.lang.startsWith(u.lang.split('-')[0]));
             if (v) u.voice = v;
-            u.rate = 0.9; window.speechSynthesis.speak(u);
+            u.rate = 0.9;
+            window.speechSynthesis.speak(u);
         }, 200);
     }
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
